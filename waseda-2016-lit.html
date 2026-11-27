@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2016年度 早稲田大学 文学部 国語 自己採点・送信フォーム</title>
+  <style>
+    :root {
+      --primary: #8e1728; /* 早稲田カラー */
+      --primary-hover: #6e111f;
+      --primary-light: #fdf2f4;
+      --accent: #2563eb;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --correct: #16a34a;
+      --wrong: #dc2626;
+      --opt-bg: #f1f5f9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 12px; line-height: 1.5; }
+    .container { max-width: 680px; margin: 0 auto; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+    h1 { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; text-align: center; color: var(--primary); }
+    p.sub { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-bottom: 16px; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.85rem; }
+    input[type="number"] {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: #fff;
+    }
+    input[type="number"]:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(142, 23, 40, 0.15);
+    }
+
+    /* 採点サマリー（画面上部に追従） */
+    .score-banner {
+      background: var(--primary-light); border: 1px solid #f4c6ce; border-radius: 8px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; position: sticky; top: 8px; z-index: 20;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .score-breakdown { font-size: 0.78rem; color: var(--text); line-height: 1.4; }
+    .score-breakdown strong { color: var(--primary); }
+    .score-total-box { text-align: right; }
+    .score-total { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+
+    /* 大問見出し */
+    .sec-title {
+      background: #1e293b; color: #fff; font-weight: 700; font-size: 0.9rem;
+      padding: 8px 12px; border-radius: 6px; margin: 22px 0 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sec-title span.sec-pts { font-size: 0.78rem; font-weight: normal; color: #cbd5e1; }
+
+    /* 設問カード */
+    .q-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fff;
+    }
+    .q-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9; padding-bottom: 6px;
+    }
+    .q-title { font-weight: 700; font-size: 0.95rem; }
+    .q-meta { font-size: 0.75rem; color: var(--text-muted); margin-left: 6px; font-weight: normal; }
+    .q-judge { font-weight: 800; font-size: 0.9rem; min-width: 64px; text-align: right; }
+    .is-correct { color: var(--correct); }
+    .is-wrong { color: var(--wrong); }
+
+    /* 選択肢ボタン */
+    .sub-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 6px; }
+    .sub-row:last-child { margin-bottom: 0; }
+    .sub-label { font-weight: 700; font-size: 0.85rem; min-width: 32px; color: var(--text); }
+    .options { display: flex; gap: 5px; flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+    .opt-btn {
+      flex: 1; min-width: 38px; max-width: 48px; height: 38px; border: 1px solid var(--border); background: #fff;
+      border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .opt-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* 記述自己採点ボタン */
+    .desc-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; }
+    .model-ans { font-size: 0.82rem; margin-bottom: 8px; color: #334155; }
+    .model-ans strong { color: var(--primary); font-size: 0.92rem; }
+    .self-btns { display: flex; gap: 8px; }
+    .self-btn {
+      flex: 1; padding: 8px 6px; border: 1px solid var(--border); border-radius: 6px;
+      background: #fff; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .self-btn.active-ok { background: var(--correct); color: #fff; border-color: var(--correct); }
+    .self-btn.active-ng { background: var(--wrong); color: #fff; border-color: var(--wrong); }
+
+    /* 送信ボタン */
+    .submit-btn {
+      width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px;
+      border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 16px;
+    }
+    .submit-btn:hover { background: var(--primary-hover); }
+    .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .status-msg { margin-top: 12px; font-size: 0.85rem; text-align: center; font-weight: 600; min-height: 1.5em; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>2016年度 早稲田大学 文学部 国語</h1>
+  <p class="sub">マーク選択＆記述自己採点フォーム（全29問・75点満点）</p>
+
+  <div class="form-group">
+    <label for="studentNo">出席番号（半角数字） <span style="color:var(--wrong);">*</span></label>
+    <input type="number" id="studentNo" placeholder="例: 12" min="1" max="99" required inputmode="numeric">
+  </div>
+
+  <div class="score-banner">
+    <div class="score-breakdown">
+      〔一〕<strong id="secScore-1">0</strong>/22　〔二〕<strong id="secScore-2">0</strong>/25<br>
+      〔三〕<strong id="secScore-3">0</strong>/18　〔四〕<strong id="secScore-4">0</strong>/10
+    </div>
+    <div class="score-total-box">
+      合計 <span class="score-total" id="totalScore">0</span> / 75点
+    </div>
+  </div>
+
+  <div id="quizContainer"></div>
+
+  <button class="submit-btn" id="submitBtn">この内容で結果を送信する</button>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<script>
+  // ==========================================
+  // ここにGASの公開URLを貼り付けてください
+  // ==========================================
+  var GAS_ENDPOINT_URL = "YOUR_GAS_WEBAPP_URL_HERE";
+
+  // 2016年度 早稲田文学部 国語 全29問データ（配点合計75点）
+  // 〔一〕22点 / 〔二〕25点 / 〔三〕18点 / 〔四〕10点
+  var SECTIONS = [
+    {
+      secNo: 1,
+      title: "〔一〕現代文（金子勝ほか『社会はどう壊れていて、いかに取り戻すのか』）",
+      maxSecScore: 22,
+      questions: [
+        { id: "1", title: "問一", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "ロ", score: 2, note: "空欄Ａ（4択）" },
+        { id: "2", title: "問二", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "ハ", score: 3, note: "傍線部Ａの理由（4択）" },
+        { id: "3", title: "問三", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "イ", score: 2, note: "空欄Ｂ（4択）" },
+        { id: "4", title: "問四", type: "desc", model: "相対化（漢字三字抜き出し）", score: 3, note: "記述自己採点" },
+        { id: "5", title: "問五", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "ニ", score: 3, note: "傍線部Ｂの説明（4択）" },
+        { id: "6", title: "問六", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "イ", score: 3, note: "空欄Ｃ（4択）" },
+        { id: "7", title: "問七", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "ロ", score: 2, note: "空欄Ｄ（4択）" },
+        { id: "8", title: "問八", type: "multi", opts: ["イ","ロ","ハ","ニ","ホ"], ans: ["イ","ホ"], score: 4, note: "不合致を2つ選択（完答4点）" }
+      ]
+    },
+    {
+      secNo: 2,
+      title: "〔二〕現代文（水野千依『キリストの顔――イメージ人類学序説』）",
+      maxSecScore: 25,
+      questions: [
+        {
+          id: "9", title: "問九", type: "pair", score: 6, note: "空欄Ⅰ・Ⅱ・Ⅲ（各2点）",
+          subs: [
+            { key: "I", label: "Ⅰ", opts: ["イ","ロ","ハ","ニ"], ans: "ハ", score: 2 },
+            { key: "II", label: "Ⅱ", opts: ["イ","ロ","ハ","ニ"], ans: "ニ", score: 2 },
+            { key: "III", label: "Ⅲ", opts: ["イ","ロ","ハ","ニ"], ans: "ロ", score: 2 }
+          ]
+        },
+        { id: "10", title: "問十", type: "single", opts: ["a","b","c","d"], ans: "b", score: 2, note: "文の挿入箇所（4択）" },
+        { id: "11", title: "問十一", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "イ", score: 3, note: "傍線部Ａの説明（4択）" },
+        { id: "12", title: "問十二", type: "desc", model: "西欧社会の価値体系や組織形態（14字抜き出し）", score: 3, note: "記述自己採点" },
+        { id: "13", title: "問十三", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "イ", score: 2, note: "傍線部Ｃの説明（4択）" },
+        { id: "14", title: "問十四", type: "single", opts: ["イ","ロ","ハ","ニ"], ans: "ロ", score: 2, note: "傍線部Ｄの説明（4択）" },
+        { id: "15", title: "問十五", type: "single", opts: ["イ","ロ","ハ"], ans: "イ", score: 2, note: "空欄甲の2番目（3択）" },
+        { id: "16", title: "問十六", type: "multi", opts: ["イ","ロ","ハ","ニ","ホ"], ans: ["ハ","ホ"], score: 2, note: "不合致を2つ選択（完答2点）" },
+        {
+          id: "17", title: "問十七", type: "desc_multi", score: 3, note: "漢字書き取り3問（各1点）",
+          items: [
+            { key: "1", label: "１（タキ）", model: "多岐", score: 1 },
+            { key: "2", label: "２（コウタイ）", model: "後退", score: 1 },
+            { key: "3", label: "３（リッキャク）", model: "立脚", score: 1 }
+          ]
+        }
+      ]
+    },
+    {
+      secNo: 3,
+      title: "〔三〕古文（『平中物語』）",
+      maxSecScore: 18,
+      questions: [
+        { id: "18", title: "問十八", type: "single", opts: ["イ","ロ","ハ","ニ","ホ"], ans: "ロ", score: 2, note: "傍線部1の意味（5択）" },
+        { id: "19", title: "問十九", type: "single", opts: ["イ","ロ","ハ","ニ","ホ"], ans: "ニ", score: 2, note: "傍線部2の意味（5択）" },
+        {
+          id: "20", title: "問二十", type: "pair", score: 5, note: "傍線部3〜7の主語（各1点）",
+          subs: [
+            { key: "3", label: "３", opts: ["イ","ロ","ハ"], ans: "ロ", score: 1 },
+            { key: "4", label: "４", opts: ["イ","ロ","ハ"], ans: "イ", score: 1 },
+            { key: "5", label: "５", opts: ["イ","ロ","ハ"], ans: "イ", score: 1 },
+            { key: "6", label: "６", opts: ["イ","ロ","ハ"], ans: "ハ", score: 1 },
+            { key: "7", label: "７", opts: ["イ","ロ","ハ"], ans: "ハ", score: 1 }
+          ]
+        },
+        { id: "21", title: "問二十一", type: "multi", opts: ["a","b","c","d","e"], ans: ["a","c","e"], score: 3, note: "助動詞を3つ選択（完答3点）" },
+        { id: "22", title: "問二十二", type: "single", opts: ["イ","ロ","ハ","ニ","ホ"], ans: "ニ", score: 2, note: "「方ふたがりたれば、」の位置（5択）" },
+        { id: "23", title: "問二十三", type: "single", opts: ["イ","ロ","ハ","ニ","ホ"], ans: "ロ", score: 1, note: "空欄Ａ（5択）" },
+        { id: "24", title: "問二十四", type: "desc", model: "尼（漢字一字）", score: 2, note: "記述自己採点" },
+        { id: "25", title: "問二十五", type: "single", opts: ["イ","ロ","ハ","ニ","ホ"], ans: "イ", score: 1, note: "文学史・成立時期（5択）" }
+      ]
+    },
+    {
+      secNo: 4,
+      title: "〔四〕漢文（『荘子』譲王篇）",
+      maxSecScore: 10,
+      questions: [
+        { id: "26", title: "問二十六", type: "single", opts: ["イ","ロ","ハ","ニ","ホ","ヘ"], ans: "ニ", score: 2, note: "空欄Ⅰ（6択）" },
+        { id: "27", title: "問二十七", type: "single", opts: ["イ","ロ","ハ","ニ","ホ","ヘ"], ans: "ニ", score: 3, note: "傍線部Ａの意味（6択）" },
+        { id: "28", title: "問二十八", type: "single", opts: ["イ","ロ","ハ","ニ","ホ","ヘ"], ans: "イ", score: 2, note: "空欄Ⅱ（6択）" },
+        { id: "29", title: "問二十九", type: "single", opts: ["イ","ロ","ハ","ニ","ホ","ヘ"], ans: "ホ", score: 3, note: "内容合致（6択）" }
+      ]
+    }
+  ];
+
+  // 解答保持
+  var userState = {};
+
+  document.addEventListener("DOMContentLoaded", function() {
+    renderQuiz();
+  });
+
+  function renderQuiz() {
+    var container = document.getElementById("quizContainer");
+    container.innerHTML = "";
+
+    SECTIONS.forEach(function(sec) {
+      var secHeader = document.createElement("div");
+      secHeader.className = "sec-title";
+      secHeader.innerHTML = '<span>' + sec.title + '</span><span class="sec-pts">' + sec.maxSecScore + '点満点</span>';
+      container.appendChild(secHeader);
+
+      sec.questions.forEach(function(q) {
+        var card = document.createElement("div");
+        card.className = "q-card";
+
+        var header = document.createElement("div");
+        header.className = "q-header";
+        header.innerHTML =
+          '<div><span class="q-title">' + q.title + '</span><span class="q-meta">(' + q.score + '点 / ' + q.note + ')</span></div>' +
+          '<div class="q-judge" id="judge-' + q.id + '">-</div>';
+        card.appendChild(header);
+
+        if (q.type === "single") {
+          card.appendChild(createOptionRow(q.id, "選択", q.opts, false, function(val) {
+            userState[q.id] = val;
+            recalcAll();
+          }));
+        } else if (q.type === "multi") {
+          userState[q.id] = [];
+          card.appendChild(createOptionRow(q.id, "複数", q.opts, true, function(vals) {
+            userState[q.id] = vals;
+            recalcAll();
+          }));
+        } else if (q.type === "pair") {
+          userState[q.id] = {};
+          q.subs.forEach(function(sub) {
+            card.appendChild(createOptionRow(q.id + "-" + sub.key, sub.label, sub.opts, false, function(val) {
+              userState[q.id][sub.key] = val;
+              recalcAll();
+            }));
+          });
+        } else if (q.type === "desc") {
+          card.appendChild(createDescRow(q.id, q.model, q.score, function(isOk) {
+            userState[q.id] = isOk;
+            recalcAll();
+          }));
+        } else if (q.type === "desc_multi") {
+          userState[q.id] = {};
+          q.items.forEach(function(it) {
+            var subWrap = document.createElement("div");
+            subWrap.style.marginBottom = "8px";
+            subWrap.appendChild(createDescRow(q.id + "-" + it.key, it.label + " → 模範解答: " + it.model, it.score, function(isOk) {
+              userState[q.id][it.key] = isOk;
+              recalcAll();
+            }));
+            card.appendChild(subWrap);
+          });
+        }
+
+        container.appendChild(card);
+      });
+    });
+  }
+
+  function createOptionRow(groupId, labelText, opts, isMulti, onChange) {
+    var row = document.createElement("div");
+    row.className = "sub-row";
+
+    var lbl = document.createElement("div");
+    lbl.className = "sub-label";
+    lbl.textContent = labelText;
+    row.appendChild(lbl);
+
+    var optsDiv = document.createElement("div");
+    optsDiv.className = "options";
+
+    opts.forEach(function(opt) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn";
+      btn.textContent = opt;
+      btn.setAttribute("data-group", groupId);
+
+      btn.addEventListener("click", function() {
+        if (!isMulti) {
+          var siblings = document.querySelectorAll('button[data-group="' + groupId + '"]');
+          for (var i = 0; i < siblings.length; i++) siblings[i].classList.remove("active");
+          btn.classList.add("active");
+          onChange(opt);
+        } else {
+          btn.classList.toggle("active");
+          var actives = document.querySelectorAll('button[data-group="' + groupId + '"].active');
+          var selectedList = [];
+          for (var i = 0; i < actives.length; i++) {
+            selectedList.push(actives[i].textContent);
+          }
+          onChange(selectedList);
+        }
+      });
+
+      optsDiv.appendChild(btn);
+    });
+
+    row.appendChild(optsDiv);
+    return row;
+  }
+
+  function createDescRow(groupId, modelText, pts, onJudge) {
+    var box = document.createElement("div");
+    box.className = "desc-box";
+
+    var ansLine = document.createElement("div");
+    ansLine.className = "model-ans";
+    ansLine.innerHTML = '模範解答：<strong>' + modelText + '</strong>';
+    box.appendChild(ansLine);
+
+    var btnWrap = document.createElement("div");
+    btnWrap.className = "self-btns";
+
+    var okBtn = document.createElement("button");
+    okBtn.type = "button";
+    okBtn.className = "self-btn";
+    okBtn.textContent = "○ 正解 (+" + pts + "点)";
+
+    var ngBtn = document.createElement("button");
+    ngBtn.type = "button";
+    ngBtn.className = "self-btn";
+    ngBtn.textContent = "× 不正解 (0点)";
+
+    okBtn.addEventListener("click", function() {
+      okBtn.classList.add("active-ok");
+      ngBtn.classList.remove("active-ng");
+      onJudge(true);
+    });
+    ngBtn.addEventListener("click", function() {
+      ngBtn.classList.add("active-ng");
+      okBtn.classList.remove("active-ok");
+      onJudge(false);
+    });
+
+    btnWrap.appendChild(okBtn);
+    btnWrap.appendChild(ngBtn);
+    box.appendChild(btnWrap);
+
+    return box;
+  }
+
+  function arraysEqualUnordered(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    var sA = a.slice().sort();
+    var sB = b.slice().sort();
+    for (var i = 0; i < sA.length; i++) {
+      if (sA[i] !== sB[i]) return false;
+    }
+    return true;
+  }
+
+  function recalcAll() {
+    var grandTotal = 0;
+
+    SECTIONS.forEach(function(sec) {
+      var secTotal = 0;
+
+      sec.questions.forEach(function(q) {
+        var earned = 0;
+        var answered = false;
+
+        if (q.type === "single") {
+          if (userState[q.id]) {
+            answered = true;
+            if (userState[q.id] === q.ans) earned = q.score;
+          }
+        } else if (q.type === "multi") {
+          var arr = userState[q.id] || [];
+          if (arr.length > 0) {
+            answered = true;
+            if (arraysEqualUnordered(arr, q.ans)) earned = q.score;
+          }
+        } else if (q.type === "pair") {
+          var obj = userState[q.id] || {};
+          q.subs.forEach(function(sub) {
+            if (obj[sub.key]) {
+              answered = true;
+              if (obj[sub.key] === sub.ans) earned += sub.score;
+            }
+          });
+        } else if (q.type === "desc") {
+          if (typeof userState[q.id] === "boolean") {
+            answered = true;
+            if (userState[q.id] === true) earned = q.score;
+          }
+        } else if (q.type === "desc_multi") {
+          var mObj = userState[q.id] || {};
+          q.items.forEach(function(it) {
+            if (typeof mObj[it.key] === "boolean") {
+              answered = true;
+              if (mObj[it.key] === true) earned += it.score;
+            }
+          });
+        }
+
+        var judgeEl = document.getElementById("judge-" + q.id);
+        if (judgeEl) {
+          if (!answered) {
+            judgeEl.textContent = "-";
+            judgeEl.className = "q-judge";
+          } else if (earned === q.score) {
+            judgeEl.textContent = "○ (" + earned + "点)";
+            judgeEl.className = "q-judge is-correct";
+          } else if (earned > 0) {
+            judgeEl.textContent = "△ (" + earned + "点)";
+            judgeEl.className = "q-judge is-correct";
+          } else {
+            judgeEl.textContent = "× (0点)";
+            judgeEl.className = "q-judge is-wrong";
+          }
+        }
+
+        secTotal += earned;
+      });
+
+      var secEl = document.getElementById("secScore-" + sec.secNo);
+      if (secEl) secEl.textContent = secTotal;
+      grandTotal += secTotal;
+    });
+
+    document.getElementById("totalScore").textContent = grandTotal;
+  }
+
+  // 送信処理
+  document.getElementById("submitBtn").addEventListener("click", function() {
+    var studentNo = document.getElementById("studentNo").value;
+    var statusMsg = document.getElementById("statusMsg");
+    var submitBtn = document.getElementById("submitBtn");
+
+    if (!studentNo) {
+      alert("出席番号を入力してください。");
+      return;
+    }
+
+    var s1 = parseInt(document.getElementById("secScore-1").textContent, 10);
+    var s2 = parseInt(document.getElementById("secScore-2").textContent, 10);
+    var s3 = parseInt(document.getElementById("secScore-3").textContent, 10);
+    var s4 = parseInt(document.getElementById("secScore-4").textContent, 10);
+    var total = s1 + s2 + s3 + s4;
+
+    var payload = {
+      exam: "waseda-2016-lit",
+      studentNo: studentNo,
+      totalScore: total,
+      sec1: s1,
+      sec2: s2,
+      sec3: s3,
+      sec4: s4,
+      answers: userState,
+      timestamp: new Date().toISOString()
+    };
+
+    if (!GAS_ENDPOINT_URL || !GAS_ENDPOINT_URL.startsWith("https://script.google.com")) {
+      alert("GASのデプロイURLが設定されていません。コード内の GAS_ENDPOINT_URL を書き換えてください。");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    statusMsg.style.color = "#2563eb";
+    statusMsg.textContent = "送信中...";
+
+    fetch(GAS_ENDPOINT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)
+    })
+    .then(function() {
+      statusMsg.style.color = "#16a34a";
+      statusMsg.textContent = "出席番号 " + studentNo + " 番の結果（合計 " + total + " / 75点）を送信完了しました。";
+    })
+    .catch(function() {
+      statusMsg.style.color = "#dc2626";
+      statusMsg.textContent = "送信に失敗しました。時間をおいて再試行してください。";
+      submitBtn.disabled = false;
+    });
+  });
+</script>
+</body>
+</html>
