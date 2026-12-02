@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2013年度 センター試験 本試験 第一問（現代文）採点フォーム</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --correct: #16a34a;
+      --wrong: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 12px; line-height: 1.5; }
+    .container { max-width: 600px; margin: 0 auto; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+    h1 { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; text-align: center; }
+    p.sub { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-bottom: 16px; }
+    
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.85rem; }
+    input[type="number"] {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: #fff;
+    }
+    input[type="number"]:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    /* 採点サマリー */
+    .score-banner {
+      background: var(--primary-light); border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; position: sticky; top: 8px; z-index: 10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .score-banner span { font-weight: 600; font-size: 0.9rem; }
+    .score-value { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+
+    /* 解答テーブル */
+    .table-container { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 20px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; table-layout: fixed; }
+    th { background: #f1f5f9; padding: 10px 6px; font-weight: 600; text-align: center; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    td { padding: 8px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .col-q { width: 24%; text-align: center; font-weight: 700; font-size: 0.9rem; }
+    .point-tag { font-size: 0.75rem; color: var(--text-muted); font-weight: normal; }
+    .col-ans { width: 60%; }
+    .col-res { width: 16%; text-align: center; font-weight: 700; font-size: 1rem; }
+    
+    .options { display: flex; gap: 6px; justify-content: center; }
+    .opt-btn {
+      flex: 1; max-width: 40px; height: 40px; border: 1px solid var(--border); background: #ffffff;
+      border-radius: 50%; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .opt-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .is-correct { color: var(--correct); }
+    .is-wrong { color: var(--wrong); }
+
+    /* 送信ボタン */
+    .submit-btn {
+      width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px;
+      border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .submit-btn:hover { background: var(--primary-hover); }
+    .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .status-msg { margin-top: 12px; font-size: 0.85rem; text-align: center; font-weight: 600; min-height: 1.5em; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>2013年度 センター試験 本試験 第一問</h1>
+  <p class="sub">現代文（解答番号 1〜11・50点満点）</p>
+
+  <div class="form-group">
+    <label for="studentNo">出席番号（半角数字） <span style="color:var(--wrong);">*</span></label>
+    <input type="number" id="studentNo" placeholder="例: 12" min="1" max="99" required inputmode="numeric">
+  </div>
+
+  <div class="score-banner">
+    <span>自己採点合計:</span>
+    <div><span class="score-value" id="currentScore">0</span> / 50 点</div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-q">解答番号</th>
+          <th class="col-ans">選択マーク (①〜⑤)</th>
+          <th class="col-res">判定</th>
+        </tr>
+      </thead>
+      <tbody id="questionRows"></tbody>
+    </table>
+  </div>
+
+  <button class="submit-btn" id="submitBtn">この内容で結果を送信する</button>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<script>
+  // ==========================================
+  // ここにGASの公開URLを貼り付けてください
+  // ==========================================
+  var GAS_ENDPOINT_URL = "YOUR_GAS_WEBAPP_URL_HERE";
+
+  // 2013年度 センター本試験 第一問（1〜11・50点満点）
+  var QUESTION_DATA = [
+    { no: 1,  ans: 1, score: 2 },
+    { no: 2,  ans: 3, score: 2 },
+    { no: 3,  ans: 1, score: 2 },
+    { no: 4,  ans: 1, score: 2 },
+    { no: 5,  ans: 5, score: 2 },
+    { no: 6,  ans: 1, score: 8 },
+    { no: 7,  ans: 5, score: 8 },
+    { no: 8,  ans: 2, score: 8 },
+    { no: 9,  ans: 5, score: 8 },
+    { no: 10, ans: 3, score: 4 },
+    { no: 11, ans: 1, score: 4 }
+  ];
+
+  var userAnswers = {};
+
+  document.addEventListener("DOMContentLoaded", function() {
+    initTable();
+  });
+
+  function initTable() {
+    var tbody = document.getElementById("questionRows");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    var labels = ["①", "②", "③", "④", "⑤"];
+
+    for (var i = 0; i < QUESTION_DATA.length; i++) {
+      var q = QUESTION_DATA[i];
+      var tr = document.createElement("tr");
+
+      var tdInfo = document.createElement("td");
+      tdInfo.className = "col-q";
+      tdInfo.innerHTML = q.no + ' <span class="point-tag">(' + q.score + '点)</span>';
+      tr.appendChild(tdInfo);
+
+      var tdOpts = document.createElement("td");
+      tdOpts.className = "col-ans";
+      var optsDiv = document.createElement("div");
+      optsDiv.className = "options";
+
+      for (var c = 1; c <= 5; c++) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-btn";
+        btn.textContent = labels[c - 1];
+        btn.setAttribute("data-q", q.no);
+        btn.setAttribute("data-val", c);
+
+        btn.onclick = (function(qNum, choiceVal) {
+          return function() { selectChoice(qNum, choiceVal); };
+        })(q.no, c);
+
+        optsDiv.appendChild(btn);
+      }
+      tdOpts.appendChild(optsDiv);
+      tr.appendChild(tdOpts);
+
+      var tdRes = document.createElement("td");
+      tdRes.className = "col-res";
+      tdRes.id = "result-" + q.no;
+      tdRes.textContent = "-";
+      tr.appendChild(tdRes);
+
+      tbody.appendChild(tr);
+    }
+  }
+
+  function selectChoice(questionNo, choiceVal) {
+    userAnswers[questionNo] = choiceVal;
+
+    var rowBtns = document.querySelectorAll('button[data-q="' + questionNo + '"]');
+    for (var i = 0; i < rowBtns.length; i++) {
+      var b = rowBtns[i];
+      if (parseInt(b.getAttribute("data-val"), 10) === choiceVal) {
+        b.classList.add("active");
+      } else {
+        b.classList.remove("active");
+      }
+    }
+
+    calculateScore();
+  }
+
+  function calculateScore() {
+    var total = 0;
+    for (var i = 0; i < QUESTION_DATA.length; i++) {
+      var q = QUESTION_DATA[i];
+      var selected = userAnswers[q.no];
+      var resCell = document.getElementById("result-" + q.no);
+      if (resCell) {
+        if (selected !== undefined) {
+          if (selected === q.ans) {
+            total += q.score;
+            resCell.textContent = "○";
+            resCell.className = "col-res is-correct";
+          } else {
+            resCell.textContent = "×";
+            resCell.className = "col-res is-wrong";
+          }
+        } else {
+          resCell.textContent = "-";
+          resCell.className = "col-res";
+        }
+      }
+    }
+    var scoreElem = document.getElementById("currentScore");
+    if (scoreElem) scoreElem.textContent = total;
+  }
+
+  // 送信処理
+  document.getElementById("submitBtn").addEventListener("click", function() {
+    var studentNo = document.getElementById("studentNo").value;
+    var statusMsg = document.getElementById("statusMsg");
+    var submitBtn = document.getElementById("submitBtn");
+
+    if (!studentNo) {
+      alert("出席番号を入力してください。");
+      return;
+    }
+
+    var currentScore = parseInt(document.getElementById("currentScore").textContent, 10);
+    var payload = {
+      exam: "2013-center-main-1",
+      studentNo: studentNo,
+      totalScore: currentScore,
+      answers: userAnswers,
+      timestamp: new Date().toISOString()
+    };
+
+    if (!GAS_ENDPOINT_URL || !GAS_ENDPOINT_URL.startsWith("https://script.google.com")) {
+      alert("GASのデプロイURLが設定されていません。コード内の GAS_ENDPOINT_URL を書き換えてください。");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    statusMsg.style.color = "#2563eb";
+    statusMsg.textContent = "送信中...";
+
+    fetch(GAS_ENDPOINT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)
+    })
+    .then(function() {
+      statusMsg.style.color = "#16a34a";
+      statusMsg.textContent = "出席番号 " + studentNo + " 番の結果（" + currentScore + " / 50点）を送信完了しました。";
+    })
+    .catch(function() {
+      statusMsg.style.color = "#dc2626";
+      statusMsg.textContent = "送信に失敗しました。時間をおいて再試行してください。";
+      submitBtn.disabled = false;
+    });
+  });
+</script>
+</body>
+</html>
